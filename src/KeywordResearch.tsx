@@ -2,6 +2,7 @@
 import InsightPanel from './InsightPanel'
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
+import { parseGoogleTrendsCsv } from './lib/googleTrendsCsv'
 
 type KeywordRecord = {
   id: string
@@ -45,6 +46,7 @@ export default function KeywordResearch() {
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -62,6 +64,71 @@ export default function KeywordResearch() {
     }
 
     setLoading(false)
+  }
+
+  async function importGoogleTrendsFile(file: File | null) {
+    if (!file) return
+
+    setError('')
+    setMessage('')
+
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setError('Please choose a CSV file exported from Google Trends.')
+      return
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setError('The CSV file is too large. Please use a file smaller than 2 MB.')
+      return
+    }
+
+    setImporting(true)
+
+    try {
+      const imported = parseGoogleTrendsCsv(await file.text())
+      const existing = new Set(keywords.map(item => item.keyword.trim().toLowerCase()))
+      const seen = new Set<string>()
+      const newRecords = imported.filter(item => {
+        const key = item.keyword.trim().toLowerCase()
+        if (existing.has(key) || seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+
+      if (!newRecords.length) {
+        setMessage('No new keywords to import. These keywords may already be saved.')
+        return
+      }
+
+      const rows = newRecords.map(item => ({
+        marketplace,
+        keyword: item.keyword,
+        search_volume: null,
+        competition_level: 'unknown',
+        competition_score: null,
+        cost_per_click: null,
+        trend_direction: item.trendDirection,
+        ranking_position: null,
+        data_source: 'Google Trends CSV export',
+        data_status: 'user_entered',
+        notes: `Google Trends interest index (0–100), not monthly search volume. Average interest: ${item.averageInterest}; latest: ${item.latestInterest}; observations: ${item.dataPoints}; trend classification is calculated by ProfitPilot from the uploaded series.`,
+      }))
+
+      const { error: importError } = await supabase
+        .from('keyword_research')
+        .insert(rows)
+
+      if (importError) throw importError
+
+      await loadKeywords()
+      setMessage(`Imported ${newRecords.length} keyword(s) from Google Trends. Search volume, CPC and competition remain unknown because Google Trends does not provide those metrics.`)
+    } catch (importError) {
+      setError(importError instanceof Error
+        ? importError.message
+        : 'Unable to import this CSV file. Please check the Google Trends export format.')
+    } finally {
+      setImporting(false)
+    }
   }
 
   useEffect(() => {
@@ -286,6 +353,25 @@ export default function KeywordResearch() {
         <div className="keyword-saved">
           <h3>Saved Keywords</h3>
 
+          <div className="keyword-import-panel">
+            <h4>Import free Google Trends data</h4>
+            <p>Export an “Interest over time” CSV from Google Trends, then upload it here. ProfitPilot calculates a simple trend direction from the uploaded history.</p>
+            <label className="keyword-label" htmlFor="google-trends-csv">Google Trends CSV file</label>
+            <input
+              id="google-trends-csv"
+              type="file"
+              accept=".csv,text/csv"
+              disabled={importing}
+              onChange={event => {
+                const file = event.target.files?.[0] ?? null
+                void importGoogleTrendsFile(file)
+                event.target.value = ''
+              }}
+            />
+            {importing && <p>Importing keyword data...</p>}
+            <small>Imported trends are marked customer-uploaded. Google Trends interest is a relative 0–100 index, not search volume, sales or marketplace demand.</small>
+          </div>
+
           <input
             className="keyword-search"
             value={search}
@@ -332,7 +418,7 @@ export default function KeywordResearch() {
                   {item.notes && <p>{item.notes}</p>}
 
                   <div className="keyword-card-bottom">
-                    <small>Customer entered data</small>
+                    <small>{item.data_source || 'Customer entered'} · {item.data_status.replace(/_/g, ' ')}</small>
                     <button
                       type="button"
                       className="keyword-delete-button"
