@@ -69,7 +69,7 @@ function classifyTrend(values: number[]): GoogleTrendsKeywordImport['trendDirect
 
 /**
  * Parses a Google Trends "Interest over time" CSV export.
- * The first column must be a time period (Week, Month, Day or Date);
+ * The first column must be a time period (Week, Month, Day, Date or Time);
  * remaining columns are the compared search terms with 0-100 interest values.
  */
 export function parseGoogleTrendsCsv(csv: string): GoogleTrendsKeywordImport[] {
@@ -86,11 +86,11 @@ export function parseGoogleTrendsCsv(csv: string): GoogleTrendsKeywordImport[] {
   const rows = lines.map(parseCsvRow)
   const headerIndex = rows.findIndex(row => {
     const first = (row[0] || '').replace(/^"|"$/g, '').trim().toLowerCase()
-    return ['week', 'month', 'day', 'date'].includes(first) && row.length > 1
+    return ['week', 'month', 'day', 'date', 'time'].includes(first) && row.length > 1
   })
 
   if (headerIndex < 0) {
-    throw new Error('Could not find a Week, Month, Day or Date header. Export the Google Trends "Interest over time" CSV and try again.')
+    throw new Error('Could not find a Week, Month, Day, Date or Time header. Export the Google Trends "Interest over time" CSV and try again.')
   }
 
   const headers = rows[headerIndex]
