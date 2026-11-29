@@ -86,10 +86,10 @@ export default function KeywordResearch() {
 
     try {
       const imported = parseGoogleTrendsCsv(await file.text())
-      const existing = new Set(keywords.map(item => item.keyword.trim().toLowerCase()))
+      const existing = new Set(keywords.map(item => `${item.marketplace.toLowerCase()}:${item.keyword.trim().toLowerCase()}`))
       const seen = new Set<string>()
       const newRecords = imported.filter(item => {
-        const key = item.keyword.trim().toLowerCase()
+        const key = `google search:${item.keyword.trim().toLowerCase()}`
         if (existing.has(key) || seen.has(key)) return false
         seen.add(key)
         return true
@@ -101,7 +101,7 @@ export default function KeywordResearch() {
       }
 
       const rows = newRecords.map(item => ({
-        marketplace,
+        marketplace: 'Google Search',
         keyword: item.keyword,
         search_volume: null,
         competition_level: 'unknown',
@@ -355,13 +355,13 @@ export default function KeywordResearch() {
 
           <div className="keyword-import-panel">
             <h4>Import free Google Trends data</h4>
-            <p>Export an “Interest over time” CSV from Google Trends, then upload it here. ProfitPilot calculates a simple trend direction from the uploaded history.</p>
+            <p>Export an “Interest over time” CSV from Google Trends, then upload it here. Imports are saved under Google Search because Google Trends web-search interest does not prove demand on Amazon, eBay or another marketplace.</p>
             <label className="keyword-label" htmlFor="google-trends-csv">Google Trends CSV file</label>
             <input
               id="google-trends-csv"
               type="file"
               accept=".csv,text/csv"
-              disabled={importing}
+              disabled={importing || loading}
               onChange={event => {
                 const file = event.target.files?.[0] ?? null
                 void importGoogleTrendsFile(file)
