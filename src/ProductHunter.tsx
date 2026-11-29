@@ -18,6 +18,7 @@ const marketplaces = [
   'Google Search',
   'Google Shopping',
   'Walmart',
+  'USDA FoodData Central (US food products)',
 ]
 
 const targetCountries = [
@@ -44,6 +45,7 @@ type ProductResult = {
   marketplace?: string
   data_status?: string
   data_source?: string
+  subtitle?: string | null
 }
 
 type DiscoveryResponse = {
@@ -200,6 +202,7 @@ export default function ProductHunter({
             className={marketplace === item ? 'hunter-market-active' : ''}
             onClick={() => {
               setMarketplace(item)
+              if (item === 'USDA FoodData Central (US food products)') setTargetCountry('US')
               setResponse(null)
               setError('')
             }}
@@ -216,6 +219,7 @@ export default function ProductHunter({
             value={marketplace}
             onChange={event => {
               setMarketplace(event.target.value)
+              if (event.target.value === 'USDA FoodData Central (US food products)') setTargetCountry('US')
               setResponse(null)
             }}
           >
@@ -228,7 +232,8 @@ export default function ProductHunter({
         <label>
           <span>Target Country</span>
           <select
-            value={targetCountry}
+            value={marketplace === 'USDA FoodData Central (US food products)' ? 'US' : targetCountry}
+            disabled={marketplace === 'USDA FoodData Central (US food products)'}
             onChange={event => {
               setTargetCountry(event.target.value)
               setResponse(null)
@@ -271,10 +276,7 @@ export default function ProductHunter({
       </form>
 
       <p className="hunter-disclaimer">
-        Your preferred display currency is {currency}.
-        Original marketplace prices remain in their listing currency.
-        Currency conversion will be added when a live exchange-rate
-        service is connected.
+        Your preferred display currency is {currency}. USDA food catalogue records do not include marketplace selling prices. Product catalogue information must not be treated as sales, demand or competition data.
       </p>
 
       {error && (
@@ -328,6 +330,7 @@ export default function ProductHunter({
 
                   <div className="hunter-result-content">
                     <h4>{product.title}</h4>
+                    {product.subtitle && <p>{product.subtitle}</p>}
 
                     {typeof product.price === 'number' && (
                       <div>
