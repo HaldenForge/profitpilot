@@ -5,7 +5,6 @@ import {
   getAppRedirect,
   getGoogleRedirectUri,
   jsonResponse,
-  parseStoredTokens,
   sha256Hex,
 } from "../_shared/google-search-console.ts";
 
@@ -81,19 +80,10 @@ export default {
         return Response.redirect(getAppRedirect("scope_not_granted"), 303);
       }
 
-      let refreshToken = tokens.refresh_token;
+      const refreshToken = tokens.refresh_token;
       if (!refreshToken) {
-        const { data: oldPayload } = await ctx.supabaseAdmin.rpc(
-          "google_search_console_get_credentials",
-          { p_user_id: userId },
-        );
-        const oldTokens = parseStoredTokens(oldPayload);
-        if (typeof oldTokens?.refresh_token === "string") {
-          refreshToken = oldTokens.refresh_token;
-        }
-      }
-
-      if (!refreshToken) {
+        // Never reuse a refresh token from an earlier Google account connection:
+        // the customer may have selected a different Google account this time.
         return Response.redirect(getAppRedirect("refresh_token_missing"), 303);
       }
 
