@@ -507,6 +507,24 @@
       "verify_jwt": false,
       "import_map": "./functions/currency-rates/deno.json",
       "entrypoint": "./functions/currency-rates/index.ts"
+    },
+    "google-search-console-start": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/google-search-console-start/deno.json",
+      "entrypoint": "./functions/google-search-console-start/index.ts"
+    },
+    "google-search-console-callback": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/google-search-console-callback/deno.json",
+      "entrypoint": "./functions/google-search-console-callback/index.ts"
+    },
+    "google-search-console-properties": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/google-search-console-properties/deno.json",
+      "entrypoint": "./functions/google-search-console-properties/index.ts"
     }
   }
 }
