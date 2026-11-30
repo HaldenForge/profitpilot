@@ -33,14 +33,16 @@ export default function GoogleSearchConsole() {
   const [loading, setLoading] = useState(true)
   const [connecting, setConnecting] = useState(false)
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
+  const [message] = useState(() => {
+    const callbackStatus = new URLSearchParams(window.location.search).get('gsc')
+    return callbackStatus
+      ? callbackMessages[callbackStatus] || 'Google connection returned to ProfitPilot.'
+      : ''
+  })
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const callbackStatus = params.get('gsc')
-
-    if (callbackStatus) {
-      setMessage(callbackMessages[callbackStatus] || 'Google connection returned to ProfitPilot.')
+    if (params.has('gsc')) {
       params.delete('gsc')
       const remaining = params.toString()
       window.history.replaceState(
