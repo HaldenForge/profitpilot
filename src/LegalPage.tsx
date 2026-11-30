@@ -21,7 +21,7 @@ export default function LegalPage({ page, onBack }: LegalPageProps) {
       <article className="legal-document">
         <span className="legal-eyebrow">PROFITPILOT · LEGAL INFORMATION</span>
         <h1>{isPrivacy ? 'Privacy Policy' : 'Terms of Service'}</h1>
-        <p className="legal-updated">Last updated: 26 November 2026</p>
+        <p className="legal-updated">Last updated: 30 November 2026</p>
 
         {isPrivacy ? (
           <>
