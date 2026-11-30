@@ -68,25 +68,37 @@ Operational security note: Supabase Vault documentation warns that SQL statement
 
 The initial schema intentionally supports one Google account connection per ProfitPilot user. Multiple Search Console properties can be selected from that account's returned property list. Multi-Google-account linking can be considered later if customer demand justifies the extra complexity.
 
-## Proposed Edge Functions
+## Implementation status — OAuth connection foundation
 
-- `google-search-console-start`: authenticated; create state and return/redirect to Google authorization.
-- `google-search-console-callback`: public callback; validate one-use state, exchange code and store credentials securely.
-- `google-search-console-properties`: authenticated; list connected properties.
-- `google-search-console-report`: authenticated; query bounded date range and approved dimensions.
-- `google-search-console-disconnect`: authenticated; revoke and delete connection secrets.
+The first connection stage is now implemented in the feature branch (not deployed):
+
+- `google-search-console-start`: authenticated; derives the user from verified Supabase claims, creates a five-minute one-use hashed state and returns Google's read-only OAuth URL with offline access.
+- `google-search-console-callback`: public Google callback; consumes state once, exchanges the code server-side, verifies the read-only scope, retrieves the account's Search Console property list and stores tokens through the Vault RPC.
+- `google-search-console-properties`: authenticated; returns only the signed-in user's stored property metadata.
+- `src/GoogleSearchConsole.tsx`: adds the signed-in workspace connection panel and property list.
+
+Required Edge Function secrets before deployment: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `PROFITPILOT_APP_URL`. The Google OAuth web client must register the exact callback URL `https://<project-ref>.supabase.co/functions/v1/google-search-console-callback`. Do not put credentials in source control or chat.
+
+The initial implementation does not yet retrieve Search Analytics reports, refresh expired access tokens, offer an in-app disconnect control, or perform account deletion cleanup. Those are subsequent stages. Do not describe the integration as fully operational until secrets are configured and an end-to-end OAuth test succeeds.
+
+## Remaining Edge Functions
+
+- `google-search-console-report`: authenticated; query a bounded date range and approved dimensions only after validating the selected property against the connected user's stored property list.
+- `google-search-console-disconnect`: authenticated; revoke the Google grant where supported, delete the Vault secret and remove connection metadata.
 
 All user-facing functions must verify the Supabase user JWT. The callback is the exception because Google calls it; it must instead validate the one-use OAuth state and all callback parameters. Keep Google client secret in Supabase Edge Function secrets.
 
-## Storage model (to implement after confirming Vault availability)
+## Storage model (implemented in the production migration)
 
-Connection metadata should include:
+Connection metadata includes:
 - id and user_id
-- Google property URL (e.g. `sc-domain:example.com` or URL-prefix property)
 - Vault secret identifier (never the secret itself)
+- accessible Google property URLs and permission levels
 - granted scopes
 - connected_at, updated_at, last_successful_sync_at
 - connection status and last non-sensitive error code
+
+Browser clients have no direct access to the connection or OAuth-state tables. The authenticated properties Edge Function returns only the current user's property metadata after deriving the user ID from verified JWT claims.
 
 OAuth state storage should include:
 - hashed state
@@ -131,3 +143,8 @@ Before enabling OAuth for customers:
 - API errors and quotas are shown clearly without inventing data.
 - Disconnect removes stored tokens and connection metadata.
 - Lint, build, Edge Function tests and an end-to-end test with a dedicated Search Console test property pass before merge or deployment.
+
+
+## Deployment and release gate
+
+The database migration is applied to the ProfitPilot production database and verified. The OAuth Edge Functions and UI are committed to the draft feature PR only; they have not been deployed. Before deployment, configure the Google OAuth consent screen and web client, add the exact callback URI, set the three Edge Function secrets, run lint/build and Edge Function checks, update the public privacy/terms pages, and test with a dedicated Search Console property. Google API data access remains disabled for customers until these checks pass.
