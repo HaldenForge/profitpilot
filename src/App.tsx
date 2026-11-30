@@ -22,6 +22,7 @@ const InventoryManager = lazy(() => import('./InventoryManager'))
 const ProductResearch = lazy(() => import('./ProductResearch'))
 const KeywordResearch = lazy(() => import('./KeywordResearch'))
 const ProductHunter = lazy(() => import('./ProductHunter'))
+const GoogleSearchConsole = lazy(() => import('./GoogleSearchConsole'))
 const platforms = ['Amazon FBA', 'Amazon FBM', 'eBay', 'Etsy', 'Shopify']
 const getDefaultCurrency = () => {
   const savedCurrency = localStorage.getItem('profitpilot-currency')
@@ -313,6 +314,7 @@ function App() {
       <a href="#product-hunter-section"><span>⌕</span> Product Hunter</a>
       <a href="#research-section"><span>◎</span> Product Research</a>
       <a href="#keyword-research-section"><span>⌗</span> Keyword Research</a>
+      <a href="#google-search-console-section"><span>◎</span> Google Search Console</a>
       <a href="#vat-section"><span>▧</span> VAT Calculator</a>
     </nav>
     <div className="sidebar-help"><strong>Need help?</strong><span>Explore your tools and insights.</span></div>
@@ -489,6 +491,9 @@ function App() {
       </div>
             <div id="keyword-research-section">
         <DeferredSection><KeywordResearch /></DeferredSection>
+      </div>
+      <div id="google-search-console-section">
+        <DeferredSection><GoogleSearchConsole /></DeferredSection>
       </div>
       <footer>
         <span className="footer-brand">ProfitPilot</span>
