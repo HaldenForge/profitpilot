@@ -48,6 +48,26 @@ Official documentation:
 
 The OAuth callback cannot rely only on a browser-supplied user ID. It must be bound to the initiating signed-in user through the one-use state record. State must be validated and consumed exactly once.
 
+## Confirmed Vault storage design (30 November 2026)
+
+The target Supabase project has the `supabase_vault` extension installed. The observed grants are:
+- `anon`: cannot use the Vault schema and cannot read decrypted secrets.
+- `authenticated`: cannot use the Vault schema and cannot read decrypted secrets.
+- `service_role`: can use the Vault schema and read decrypted secrets.
+
+The migration `supabase/migrations/202611300001_google_search_console_secure_storage.sql` adds:
+- short-lived OAuth state records storing only a SHA-256 state hash and the initiating user ID;
+- one Google Search Console connection per ProfitPilot user;
+- Vault-backed token payload storage, with only the Vault secret UUID in the connection metadata table;
+- service-role-only RPCs for creating/consuming state, storing/reading credentials and disconnecting;
+- RLS plus explicit revocation of direct table and function access from browser roles.
+
+The Edge Functions must derive the user ID from a verified Supabase JWT. They must never accept a user ID from the request body as the authority for a connection operation. The callback must consume the hashed state once and use the resulting initiating user ID.
+
+Operational security note: Supabase Vault documentation warns that SQL statement logging can expose plaintext secret values when secrets are passed into Vault write operations. Before enabling real customer OAuth tokens, review the project's database statement-logging configuration and ensure token payloads and OAuth codes cannot be recorded in database, Edge Function, proxy or application logs. Do not place tokens in exception messages or diagnostic output.
+
+The initial schema intentionally supports one Google account connection per ProfitPilot user. Multiple Search Console properties can be selected from that account's returned property list. Multi-Google-account linking can be considered later if customer demand justifies the extra complexity.
+
 ## Proposed Edge Functions
 
 - `google-search-console-start`: authenticated; create state and return/redirect to Google authorization.
