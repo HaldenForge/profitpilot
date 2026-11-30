@@ -125,7 +125,7 @@ begin
     or p_token_payload is null
     or pg_catalog.jsonb_typeof(p_token_payload) <> 'object'
     or not (p_token_payload ? 'refresh_token')
-    or pg_catalog.coalesce(p_token_payload ->> 'refresh_token', '') = ''
+    or coalesce(p_token_payload ->> 'refresh_token', '') = ''
     or p_properties is null
     or pg_catalog.jsonb_typeof(p_properties) <> 'array'
   then
@@ -158,7 +158,7 @@ begin
     p_user_id,
     v_new_secret_id,
     p_properties,
-    pg_catalog.coalesce(p_granted_scopes, '{}'::text[]),
+    coalesce(p_granted_scopes, '{}'::text[]),
     'connected',
     null,
     pg_catalog.now(),
