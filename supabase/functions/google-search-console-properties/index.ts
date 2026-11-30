@@ -8,7 +8,7 @@ export default {
       return jsonResponse({ success: false, error: "Method not allowed." }, 405);
     }
 
-    const userId = ctx.userClaims?.sub;
+    const userId = ctx.userClaims?.id;
     if (!userId) {
       return jsonResponse({ success: false, error: "Sign in required." }, 401);
     }
