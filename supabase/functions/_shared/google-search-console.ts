@@ -56,14 +56,3 @@ export function getAppRedirect(status: string): URL {
   return target;
 }
 
-export function parseStoredTokens(value: unknown): Record<string, unknown> | null {
-  if (typeof value !== "string") return null;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
-      : null;
-  } catch {
-    return null;
-  }
-}
